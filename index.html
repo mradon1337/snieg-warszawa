@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Śnieg w Warszawie 2025/26</title>
+<meta name="description" content="Pokrywa śnieżna na stacji Warszawa-Okęcie dzień po dniu, od listopada 2025 do marca 2026.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--snow:#257de0;--temp:#f47230}
+@media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--snow:#338ced;--temp:#e76624}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:auto;padding:40px 16px 56px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h2{font-size:18px;margin:0}
+p{margin:0;max-width:68ch}
+.sub{color:var(--ink2)}
+.stats{display:flex;flex-wrap:wrap;gap:16px 48px;margin:28px 0}
+.stats dt{color:var(--ink2);font-size:14px}
+.stats dd{margin:0;font-size:30px;font-weight:600;line-height:1.2}
+section{background:var(--surface);border-radius:8px;padding:20px;margin-top:16px}
+.scroll{overflow-x:auto;margin-top:12px}
+svg{display:block}
+svg text{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+svg .label{fill:var(--ink);font-weight:600}
+svg:focus-visible,summary:focus-visible{outline:2px solid var(--snow);outline-offset:2px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:8px 12px;border-radius:6px;font-size:14px;line-height:1.45;white-space:pre-line;z-index:2}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 12px 6px 0;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:500}
+tr.snow td:nth-child(2){font-weight:600}
+summary{cursor:pointer;font-weight:600;font-size:18px}
+footer{margin-top:24px;color:var(--ink2);font-size:14px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Śnieg leżał w Warszawie 55 dni z rzędu</h1>
+<p class="sub">Stacja Warszawa-Okęcie, dzień po dniu od 1 listopada 2025 do 31 marca 2026.</p>
+<dl class="stats">
+<div><dt>Dni z pokrywą</dt><dd>57</dd></div>
+<div><dt>Najwięcej śniegu, 5 stycznia</dt><dd>25 cm</dd></div>
+<div><dt>Najniższa temperatura, 3 lutego</dt><dd>−19,5°C</dd></div>
+</dl>
+<section>
+<h2>Grubość pokrywy śnieżnej (cm)</h2>
+<p class="sub">Pomiar rano. Wskaż dzień, żeby zobaczyć szczegóły, albo użyj strzałek.</p>
+<div class="scroll"><div id="snow"></div></div>
+</section>
+<section>
+<h2>Temperatura od minimum do maksimum doby (°C)</h2>
+<div class="scroll"><div id="temp"></div></div>
+</section>
+<section>
+<h2>Miesiące</h2>
+<div class="scroll"><table id="months"></table></div>
+</section>
+<section>
+<details><summary>Wszystkie 151 dni</summary><div class="scroll"><table id="days"></table></div></details>
+</section>
+<footer>
+<p>Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy (<a href="https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_meteorologiczne/dobowe/synop/">dane dobowe synop</a>). Dane IMGW-PIB zostały przetworzone. <a href="data.csv">Pobierz CSV</a>.</p>
+</footer>
+</main>
+<div id="tip" hidden></div>
+<script>
+const $=id=>document.getElementById(id),tip=$('tip');
+const num=v=>String(v).replace('.',',').replace('-','−');
+const MON={11:'Listopad',12:'Grudzień',1:'Styczeń',2:'Luty',3:'Marzec'};
+const fmt=d=>d.date.toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const rain=d=>d.mm===''?'brak':+d.mm===0?'ślad':num(d.mm)+' mm';
+let D=[],sel=-1;
+
+function chart(id,{h,min,max,step,label,mark,notes=[]}){
+  const box=$(id),W=Math.max(640,box.parentElement.clientWidth),L=34,R=8,T=26,B=26,w=(W-L-R)/D.length;
+  const x=i=>L+i*w,y=v=>T+(max-v)/(max-min)*(h-T-B);
+  let s='';
+  for(let v=min;v<=max;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v===0?'axis':'grid'})"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${num(v)}</text>`;
+  D.forEach((d,i)=>{if(d.date.getUTCDate()===1)s+=`<text x="${x(i)}" y="${h-6}">${MON[d.date.getUTCMonth()+1]}</text>`});
+  s+=`<rect class="cur" y="${T}" width="${w}" height="${h-T-B}" fill="var(--ink)" opacity=".12" visibility="hidden"/>`;
+  const gap=w>5?2:w>3.5?1:.5;
+  D.forEach((d,i)=>s+=mark(d,x(i)+gap/2,w-gap,y));
+  for(const [i,v,t] of notes)s+=`<text class="label" x="${x(i)+w/2}" y="${y(v)-7}" text-anchor="middle">${t}</text>`;
+  box.innerHTML=`<svg width="${W}" height="${h}" role="img" tabindex="0" aria-label="${label}">${s}</svg>`;
+  const svg=box.firstChild;
+  const show=(i,cx,cy)=>{
+    sel=Math.max(0,Math.min(D.length-1,i));const d=D[sel];
+    document.querySelectorAll('.cur').forEach(c=>{c.setAttribute('x',x(sel));c.setAttribute('visibility','visible')});
+    tip.textContent=`${fmt(d)}\nPokrywa: ${d.snow} cm\nTemperatura: ${num(d.lo)} do ${num(d.hi)}°C\nOpad: ${rain(d)}`;
+    tip.hidden=false;
+    const r=svg.getBoundingClientRect();cx??=r.left+x(sel);cy??=r.top+T;
+    tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,cx+14))+'px';
+    tip.style.top=Math.max(8,cy-tip.offsetHeight-12)+'px';
+  };
+  const hide=()=>{tip.hidden=true;document.querySelectorAll('.cur').forEach(c=>c.setAttribute('visibility','hidden'))};
+  svg.onpointermove=svg.onpointerdown=e=>show(Math.floor((e.clientX-svg.getBoundingClientRect().left-L)/w),e.clientX,e.clientY);
+  svg.onpointerleave=svg.onblur=hide;
+  svg.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();show(sel<0?60:sel+k)}else if(e.key==='Escape')hide()};
+}
+function draw(){
+  chart('snow',{h:320,min:0,max:30,step:5,label:'Grubość pokrywy śnieżnej w kolejnych dniach, maksimum 25 cm 5 stycznia',
+    notes:[[23.5,3,'3 cm'],[65,25,'25 cm, 5 stycznia'],[95.5,20,'20 cm']],
+    mark:(d,x,w,y)=>{if(!d.snow)return'';const r=Math.min(w/2,4),t=y(d.snow),b=y(0);return`<path d="M${x} ${b}V${t+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${b}z" fill="var(--snow)"/>`}});
+  chart('temp',{h:250,min:-20,max:20,step:10,label:'Zakres temperatury w kolejnych dniach, od −19,5°C 3 lutego do 18,9°C 14 marca',
+    mark:(d,x,w,y)=>`<rect x="${x}" y="${y(d.hi)}" width="${w}" height="${Math.max(1,y(d.lo)-y(d.hi))}" rx="${Math.min(w/2,2)}" fill="var(--temp)"/>`});
+}
+fetch('data.csv').then(r=>{if(!r.ok)throw r.status;return r.text()}).then(t=>{
+  D=t.trim().split('\n').slice(1).map(l=>{const[a,s,lo,hi,mm]=l.split(',');return{date:new Date(a+'T00:00Z'),snow:+s,lo,hi,mm}});
+  const M=new Map;
+  for(const d of D){const k=d.date.getUTCMonth()+1;if(!M.has(k))M.set(k,[]);M.get(k).push(d)}
+  $('months').innerHTML='<tr><th>Miesiąc<th>Dni z pokrywą<th>Najwięcej śniegu<th>Dni z mrozem<th>Dni z mrozem całą dobę<th>Opad</tr>'+[...M].map(([k,a])=>`<tr><td>${MON[k]}<td>${a.filter(d=>d.snow).length}<td>${Math.max(...a.map(d=>d.snow))} cm<td>${a.filter(d=>d.lo<0).length}<td>${a.filter(d=>d.hi<0).length}<td>${num(a.reduce((s,d)=>s+ +d.mm,0).toFixed(1))} mm</tr>`).join('');
+  $('days').innerHTML='<tr><th>Data<th>Pokrywa<th>Min.<th>Maks.<th>Opad</tr>'+D.map(d=>`<tr${d.snow?' class="snow"':''}><td>${fmt(d)}<td>${d.snow} cm<td>${num(d.lo)}°C<td>${num(d.hi)}°C<td>${rain(d)}</tr>`).join('');
+  draw();addEventListener('resize',draw);
+}).catch(()=>{$('snow').textContent='Nie udało się wczytać danych. Odśwież stronę.'});
+</script>
+</body>
+</html>
